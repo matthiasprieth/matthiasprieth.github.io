@@ -22,14 +22,19 @@ npm run typecheck  # TypeScript, no emit
 
 ## Editing content
 
-Everything editable lives in [`src/data/links.ts`](src/data/links.ts). The layout components only read from that file, so routine content changes never require touching a component.
+All content lives in typed data files; layout components only read from them, so routine edits never require touching a component.
 
-| What | Export in `src/data/links.ts` |
+| What | Where |
 | --- | --- |
-| Page title, description, social preview image | `site` |
-| Name, wordmark, role, intro copy, avatar | `profile` |
-| Header icons | `socialLinks` |
-| Explore rows, projects, recommendations | `exploreLinks` |
+| Page title, description, social preview image | `site` in `src/data/links.ts` |
+| Name, wordmark, role, intro copy, avatar | `profile` in `src/data/links.ts` |
+| Header icons | `socialLinks` in `src/data/links.ts` |
+| Explore rows and recommendations | `exploreLinks` in `src/data/links.ts` |
+| Project overview pages + "My projects" links | `projects` in `src/data/projects.ts` |
+
+### Wordmark
+
+The header wordmark comes from `profile.wordmark` (currently `"mprieth"`) and is rendered in Instrument Serif with a terracotta full stop. Change the value to adjust the wordmark text.
 
 ### Email icon
 
@@ -39,71 +44,102 @@ Everything editable lives in [`src/data/links.ts`](src/data/links.ts). The layou
 email: "hello@example.com",
 ```
 
-### Adding projects or recommendations
+### Projects
 
-"My projects" and "Interesting stuff" are placeholders (marked "Soon") until they receive links. Add a `links` array to either entry and the row turns into a group with the links listed underneath:
+Each entry in the `projects` array in [`src/data/projects.ts`](src/data/projects.ts) does two things automatically:
+
+1. It is listed under **My projects** in the Explore section on the homepage.
+2. It gets its own overview page at `/projects/<slug>/` (for example `/projects/mcas-stories/`).
+
+The overview page is driven entirely by the entry:
+
+| Field | Purpose |
+| --- | --- |
+| `slug` | URL segment: `/projects/<slug>/` |
+| `name`, `category`, `tagline` | Title, small label above it, and one-line summary (also used on the homepage) |
+| `metaTitle`, `metaDescription` | Page `<title>` and meta / Open Graph description |
+| `href`, `hrefLabel` | Live project URL and the domain shown next to the button |
+| `image`, `imageAlt`, `imageWidth`, `imageHeight`, `imageCaption` | Screenshot stored in `public/` plus caption and alt text |
+| `intro` | Opening paragraphs |
+| `highlightsTitle`, `highlights` | "What you can explore" section: list of `{ title, description }` rows |
+| `notesTitle`, `notes` | Caveats / context list |
+| `facts` | Small "at a glance" grid of `{ label, value }` items |
+
+To add another project, add a screenshot to `public/images/projects/` and append an object to `projects`. No new route or component is needed — `src/app/projects/[slug]/page.tsx` generates a static page for every entry, and `sitemap.ts` picks them up as well.
+
+### Recommendations
+
+"Interesting stuff" stays a placeholder (marked "Soon") until it receives a `links` array in `src/data/links.ts`:
 
 ```ts
 {
-  id: "projects",
-  title: "My projects",
-  description: "Things I've built and experimented with.",
-  icon: FolderCode,
+  id: "interesting",
+  title: "Interesting stuff",
+  description: "Tools, resources and things I recommend.",
+  icon: Bookmark,
   links: [
     {
-      title: "Project name",
-      href: "https://github.com/matthiasprieth/project-name",
-      description: "One short line about what it is.",
+      title: "Resource name",
+      href: "https://example.com",
+      description: "Why it is worth a look.",
     },
   ],
 },
 ```
 
-- Setting `href` on an entry makes the whole row a link.
+- Setting `href` on an explore entry makes the whole row a link.
 - `links` entries accept a `title`, an `href` and an optional `description`.
-- External `http(s)` links open in a new tab with `rel="noopener noreferrer"` and an accessible hint.
-- Entries can be reordered, removed or added freely; `id` is used as the React key.
+- Internal links (starting with `/`) navigate in place with a right arrow; external `http(s)` links open in a new tab with `rel="noopener noreferrer"`, an up-right arrow and an accessible hint.
 
 ### Profile image
 
-Replace `public/images/profile.jpg` with your own square photo (640 × 640 px is plenty; it is displayed at 84 px on desktop and 64 px on mobile and centre-cropped to a circle). The repository currently contains a neutral **"M." monogram placeholder**, not a portrait. Update `profile.imageAlt` if you want different alt text.
+`public/images/profile.jpg` holds the profile photo (a square image works best; it is displayed at 84 px on desktop and 64 px on mobile and centre-cropped to a circle). Update `profile.imageAlt` if you change the photo.
+
+- The photo is rendered **in black and white** by default. On hover-capable devices it eases into **colour with a subtle 5% zoom** inside its circular frame (420 ms); touch devices keep the grayscale version. With `prefers-reduced-motion`, the colour returns without the zoom.
+- `public/images/profile-fallback.jpg` keeps the original neutral "M." monogram placeholder. To go back to it, copy it over `public/images/profile.jpg`.
 
 ### Social preview and icons
 
-- `public/og-image.png` – 1200 × 630 Open Graph / Twitter preview
+- `public/og-image.png` – 1200 × 630 Open Graph / Twitter preview for the homepage
 - `src/app/icon.svg` – favicon
 - `src/app/apple-icon.png` – 180 × 180 Apple touch icon
 
-The Open Graph and Twitter tags in `src/app/layout.tsx` use `siteUrl` from `src/data/links.ts`, so they always point at the production domain.
+The Open Graph and Twitter tags in `src/app/layout.tsx` use `siteUrl` from `src/data/links.ts`, so they always point at the production domain. Project pages use their screenshot as preview image.
 
 ## Project structure
 
 ```text
-.github/workflows/deploy.yml   Build + deploy to GitHub Pages
+.github/workflows/deploy.yml     Build + deploy to GitHub Pages
 public/
-  CNAME                        matthiasprieth.github.io
-  og-image.png                 Social preview image (1200 × 630)
-  images/profile.jpg           Profile image (replaceable placeholder)
+  CNAME                          matthiasprieth.github.io
+  og-image.png                   Homepage social preview (1200 × 630)
+  images/profile.jpg             Profile photo
+  images/profile-fallback.jpg    Original "M." monogram placeholder
+  images/projects/               Screenshots used on project overview pages
 src/
   app/
-    layout.tsx                 Metadata, local fonts, <html>/<body>
-    page.tsx                   Homepage composition
-    globals.scss               Design tokens and all styles
-    icon.svg                   Favicon
-    apple-icon.png             Apple touch icon
-    robots.ts                  Generates /robots.txt
-    sitemap.ts                 Generates /sitemap.xml
-    fonts/                     Locally bundled woff2 fonts + licences
+    layout.tsx                   Metadata, local fonts, <html>/<body>
+    page.tsx                     Homepage composition
+    projects/[slug]/page.tsx     Static project overview pages
+    globals.scss                 Design tokens and all styles
+    icon.svg                     Favicon
+    apple-icon.png               Apple touch icon
+    robots.ts                    Generates /robots.txt
+    sitemap.ts                   Generates /sitemap.xml (home + projects)
+    fonts/                       Locally bundled woff2 fonts + licences
   components/
-    Header.tsx                 Wordmark + social icons
-    Introduction.tsx           Avatar, name, role and intro copy
-    ProfileImage.tsx           Static profile image
-    ExploreSection.tsx         "Explore" heading + link list
-    LinkItem.tsx               Link row, placeholder ("Soon") and sub-links
-    Footer.tsx                 "Made with curiosity." + build-time year
-    icons.tsx                  GitHub / LinkedIn brand marks
-  data/links.ts                All editable content
-  lib/url.ts                   isExternal helper
+    Header.tsx                   Wordmark + social icons
+    Introduction.tsx             Avatar, name, role and intro copy
+    ProfileImage.tsx             Grayscale-to-colour profile photo
+    ExploreSection.tsx           "Explore" heading + link list
+    LinkItem.tsx                 Link row, placeholder ("Soon") and sub-links
+    ProjectArticle.tsx           Editorial layout of a project overview page
+    Footer.tsx                   "Made with curiosity." + build-time year
+    icons.tsx                    GitHub / LinkedIn brand marks
+  data/
+    links.ts                     Site, profile, social and explore content
+    projects.ts                  Project overview content
+  lib/url.ts                     isExternal helper
 ```
 
 ## Deployment
@@ -115,7 +151,7 @@ One-time repository setup: **Settings → Pages → Build and deployment → Sou
 Static export settings in `next.config.ts`:
 
 - `output: "export"` – emits static HTML/CSS/JS into `out/`
-- `trailingSlash: true` – folder-style routes (`/index.html`) for GitHub Pages
+- `trailingSlash: true` – folder-style routes (`/index.html`, `/projects/mcas-stories/index.html`) for GitHub Pages
 - `images.unoptimized: true` – no image optimisation server; images are served as plain files from `public/`
 
 ## Notes

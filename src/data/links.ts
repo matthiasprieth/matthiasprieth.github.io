@@ -6,6 +6,8 @@ import {
   type IconComponent,
 } from "@/components/icons";
 
+import { projects } from "./projects";
+
 /* -------------------------------------------------------------------------- */
 /*  Site metadata                                                             */
 /* -------------------------------------------------------------------------- */
@@ -47,13 +49,13 @@ export interface Profile {
 }
 
 export const profile: Profile = {
-  wordmark: "Matthias",
+  wordmark: "mprieth",
   name: "Matthias Prieth",
   role: "Frontend Engineer · TypeScript · React",
   tagline: "Building things for the web.",
   note: "I enjoy exploring technology, building useful things and experimenting with new ideas.",
   image: "/images/profile.jpg",
-  imageAlt: "Matthias Prieth",
+  imageAlt: "Portrait of Matthias Prieth",
   email: null,
 };
 
@@ -130,14 +132,13 @@ export const exploreLinks: ExploreEntry[] = [
     title: "My projects",
     description: "Things I've built and experimented with.",
     icon: FolderCode,
-    // Add project links here; they appear beneath this row:
-    // links: [
-    //   {
-    //     title: "Project name",
-    //     href: "https://github.com/matthiasprieth/project-name",
-    //     description: "One short line about what it is.",
-    //   },
-    // ],
+    // Generated from `src/data/projects.ts`: each project links to its
+    // overview page at /projects/<slug>/.
+    links: projects.map((project) => ({
+      title: project.name,
+      href: `/projects/${project.slug}/`,
+      description: project.tagline,
+    })),
   },
   {
     id: "interesting",

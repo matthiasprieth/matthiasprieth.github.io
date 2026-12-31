@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import type { ExploreEntry } from "@/data/links";
 import { isExternal } from "@/lib/url";
@@ -26,7 +26,7 @@ export function LinkItem({ entry }: LinkItemProps) {
 
       {href ? (
         <span className="link-row__trailing" aria-hidden="true">
-          <ArrowUpRight size={18} />
+          {external ? <ArrowUpRight size={18} /> : <ArrowRight size={18} />}
         </span>
       ) : isPlaceholder ? (
         <span className="link-row__soon">Soon</span>
@@ -75,11 +75,19 @@ export function LinkItem({ entry }: LinkItemProps) {
                       </span>
                     )}
                   </span>
-                  <ArrowUpRight
-                    className="sub-link__arrow"
-                    size={15}
-                    aria-hidden="true"
-                  />
+                  {linkIsExternal ? (
+                    <ArrowUpRight
+                      className="sub-link__arrow"
+                      size={15}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <ArrowRight
+                      className="sub-link__arrow sub-link__arrow--right"
+                      size={15}
+                      aria-hidden="true"
+                    />
+                  )}
                   {linkIsExternal && (
                     <span className="sr-only"> (opens in a new tab)</span>
                   )}
