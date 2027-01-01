@@ -71,6 +71,7 @@ export function ProjectArticle({ project }: ProjectArticleProps) {
           width={project.imageWidth}
           height={project.imageHeight}
           sizes="(max-width: 720px) 100vw, 672px"
+          loading="eager"
         />
         <figcaption className="project__caption">
           {project.imageCaption}
